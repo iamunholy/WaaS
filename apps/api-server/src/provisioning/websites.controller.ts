@@ -1,7 +1,7 @@
 import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
 import { ProvisioningService } from './provisioning.service';
 import { AuthGuard } from '@nestjs/passport';
-import { Request } from 'express';
+import type { Request } from 'express';
 
 @Controller('api/websites')
 @UseGuards(AuthGuard('jwt'))

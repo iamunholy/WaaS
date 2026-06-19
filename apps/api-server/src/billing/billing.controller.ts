@@ -1,5 +1,5 @@
 import { Controller, Post, Req, Res, Headers, Logger, HttpStatus } from '@nestjs/common';
-import { Request, Response } from 'express';
+import type { Request, Response } from 'express';
 import { ProvisioningService } from '../provisioning/provisioning.service';
 // In a real app, you would import Stripe from 'stripe'
 // import Stripe from 'stripe';
