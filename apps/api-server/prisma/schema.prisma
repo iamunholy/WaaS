@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(uuid())
+  email         String         @unique
+  passwordHash  String
+  role          String         @default("CUSTOMER") // CUSTOMER or ADMIN
+  createdAt     DateTime       @default(now())
+  
+  subscriptions Subscription[]
+  websites      Website[]
+}
+
+model Subscription {
+  id            String    @id @default(uuid())
+  userId        String
+  stripeSubId   String?   @unique
+  plan          String    @default("STARTER") // STARTER, PRO, PREMIUM
+  status        String    @default("ACTIVE") // ACTIVE, PAST_DUE, CANCELED
+  createdAt     DateTime  @default(now())
+
+  user          User      @relation(fields: [userId], references: [id])
+  website       Website?
+}
+
+model Website {
+  id             String    @id @default(uuid())
+  userId         String
+  subscriptionId String    @unique
+  subdomain      String    @unique
+  customDomain   String?   @unique
+  wpContainerId  String?
+  status         String    @default("PROVISIONING") // PROVISIONING, ACTIVE, SUSPENDED
+  businessInfo   Json?     // Stores JSON object with Name, Address, etc.
+  createdAt      DateTime  @default(now())
+
+  user           User          @relation(fields: [userId], references: [id])
+  subscription   Subscription  @relation(fields: [subscriptionId], references: [id])
+}
+
+model Template {
+  id             String    @id @default(uuid())
+  name           String
+  niche          String
+  dockerImageTag String
+  createdAt      DateTime  @default(now())
+}

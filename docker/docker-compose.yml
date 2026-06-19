@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # Traefik Reverse Proxy
+  traefik:
+    image: "traefik:v2.10"
+    container_name: "traefik_waas"
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+    networks:
+      - waas_network
+
+  # Central SaaS Database (PostgreSQL)
+  saas_db:
+    image: postgres:15
+    container_name: saas_postgres
+    environment:
+      POSTGRES_USER: waas_admin
+      POSTGRES_PASSWORD: waas_secret_password
+      POSTGRES_DB: waas_saas
+    ports:
+      - "5432:5432"
+    networks:
+      - waas_network
+    volumes:
+      - saas_db_data:/var/lib/postgresql/data
+
+  # Shared MySQL Server for WordPress Sites
+  wp_db:
+    image: mysql:8.0
+    container_name: mysql_host
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secret_password
+    ports:
+      - "3306:3306"
+    networks:
+      - waas_network
+    volumes:
+      - wp_db_data:/var/lib/mysql
+
+  # NestJS Backend API
+  api_server:
+    build: 
+      context: ../apps/api-server
+      dockerfile: Dockerfile
+    container_name: waas_api
+    environment:
+      - DATABASE_URL=postgresql://waas_admin:waas_secret_password@saas_postgres:5432/waas_saas?schema=public
+      - JWT_SECRET=super_secret_waas_key_change_in_production
+    ports:
+      - "3001:3001"
+    networks:
+      - waas_network
+    depends_on:
+      - saas_db
+    # We must mount the docker socket so the API can spawn WordPress containers!
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+
+  # Next.js Customer Portal
+  customer_portal:
+    build:
+      context: ../apps/customer-portal
+      dockerfile: Dockerfile
+    container_name: waas_frontend
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:3001
+    ports:
+      - "3000:3000"
+    networks:
+      - waas_network
+    depends_on:
+      - api_server
+
+networks:
+  waas_network:
+    name: waas_network
+
+volumes:
+  wp_db_data:
+  saas_db_data:
